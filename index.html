@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FluencyLab: B1 Mastery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --orange: #ea580c; --teal: #0D9488; --dark-teal: #0F766E; --bg: #F1F5F9; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: #0F172A; font-size: 15px; }
+        .main-grid { display: grid; grid-template-columns: 260px 1fr 360px; gap: 16px; align-items: start; }
+        .panel-accent { border-top: 5px solid var(--teal); }
+        .panel-accent-orange { border-top: 5px solid var(--orange); }
+        .topic-btn { font-size: 18px; font-weight: 800; color: #0f172a; border-radius: 8px; transition: 0.1s; padding: 10px 12px; }
+        .topic-btn.active { background: #FFF7ED; color: #C2410C; border-left: 5px solid var(--orange); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        
+        /* Flashcard Typography Overhaul */
+        .flip-card { height: 220px; perspective: 1000px; cursor: pointer; }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.4s; transform-style: preserve-3d; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; border: 1px solid #cbd5e1; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;}
+        .flip-card-front { background: white; }
+        .flip-card-back { background: #F0FDFA; transform: rotateY(180deg); box-shadow: inset 0 0 40px rgba(13, 148, 136, 0.05); }
+        
+        #word { font-size: 2.25rem; line-height: 1; margin-bottom: 0.5rem; }
+        #definition { font-size: 14px; font-weight: 800; letter-spacing: 0.025em; color: var(--dark-teal); }
+        #example { font-size: 1.2rem; font-weight: 600; line-height: 1.4; padding: 12px; background: rgba(255,255,255,0.5); border-radius: 8px; margin-top: 8px; color: #1e293b; }
+        .click-hint { font-size: 13px; font-weight: 900; color: #0f172a; text-transform: uppercase; letter-spacing: 0.15em; margin-top: 15px; }
+
+        .quiz-input { border-bottom: 2px solid #1e293b; outline: none; width: 100px; text-align: center; background: #FEF3C7; font-weight: 800; color: var(--teal); margin: 0 2px; font-size: 17px; border-radius: 3px; }
+        .quiz-input.correct { color: #15803d; border-bottom-color: #16a34a; background: #dcfce7; }
+        .quiz-input.wrong { color: #b91c1c; border-bottom-color: #dc2626; background: #fee2e2; }
+        .scaffold-btn { border: 1px solid #94a3b8; padding: 6px 12px; border-radius: 6px; font-size: 18px; font-weight: 700; background: white; transition: 0.2s; cursor: pointer; color: #0f172a; }
+        .scaffold-btn.used { background: var(--teal); color: white; border-color: var(--dark-teal); }
+        .filler-btn { background: #fff; border: 1.5px dashed #64748b; padding: 10px; border-radius: 8px; font-size: 18px; font-weight: 700; text-align: left; transition: 0.2s; width: 100%; color: #0f172a; }
+        .filler-btn.used { border-color: var(--orange); background: #fff7ed; color: #c2410c; border-style: solid; }
+        
+        #topic-img { width: 100%; height: 260px; border-radius: 16px; margin-bottom: 16px; border: 1px solid #cbd5e1; object-fit: cover; background: #cbd5e1; }
+        
+        .reading-area { padding: 25px 35px; line-height: 2.2; font-size: 1.25rem; font-weight: 500; color: #0f172a; }
+        .phrase-mark { color: var(--teal); font-weight: 800; cursor: pointer; border-bottom: 2px dotted var(--teal); }
+        .kw-mark { color: #78350f; font-weight: 900; background: #fef3c7; padding: 0 3px; border-radius: 4px; }
+        .orange-title { color: var(--orange) !important; font-weight: 950 !important; text-transform: uppercase !important; letter-spacing: 0.05em !important; font-size: 1.15rem !important; }
+        .q-panel { background: white; border: 1px solid #e2e8f0; border-left: 8px solid var(--teal); padding: 20px 24px; border-radius: 14px; }
+        .question-text { font-size: 1.5rem !important; font-weight: 900 !important; color: #0F172A; line-height: 1.2; }
+        .model-answer-label { font-size: 14px !important; font-weight: 900 !important; letter-spacing: 0.2em !important; display: block; margin-bottom: 8px; }
+        .model-answer-content { font-size: 1.375rem !important; line-height: 1.6; font-weight: 500; }
+        .btn-check, .btn-reveal, .btn-reset { color: white; font-weight: 900; transition: 0.1s; padding: 6px 16px; border-radius: 6px; }
+        .btn-check { background: #16a34a; box-shadow: 0 4px 0 #15803d; }
+        .btn-reveal { background: #ea580c; box-shadow: 0 4px 0 #9a3412; }
+        .btn-reset { background: #64748b; box-shadow: 0 4px 0 #334155; }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-[1780px] mx-auto">
+        <header class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-orange-600 p-2 rounded-lg"><i data-lucide="zap" class="text-white w-6 h-6"></i></div>
+                <h1 class="text-3xl font-black text-slate-950 tracking-tighter">Fluency<span class="text-orange-600">Lab</span></h1>
+            </div>
+            <div class="text-right leading-none"><p class="text-[10px] font-black text-slate-700 uppercase tracking-widest">Level</p><p class="text-xl font-black text-teal-700">B1+ MASTERY</p></div>
+        </header>
+
+        <details class="mb-4 group bg-white border border-slate-300 border-l-[6px] border-l-orange-500 rounded-xl overflow-hidden shadow-sm">
+            <summary class="px-4 py-2.5 cursor-pointer font-black text-slate-900 flex justify-between items-center bg-slate-50 text-[14px] tracking-tight">
+                <span class="flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-orange-600"></i> QUICK START GUIDE</span>
+                <i data-lucide="chevron-down" class="group-open:rotate-180 transition-transform w-4 h-4"></i>
+            </summary>
+            <div class="px-6 py-4 grid grid-cols-1 md:grid-cols-4 gap-6 text-[16px] border-t font-semibold text-slate-800 leading-snug">
+                <p><b class="text-orange-600">1. TEXT:</b> Read context vocabulary.</p>
+                <p><b class="text-orange-600">2. QUIZ:</b> Toggle 'SET QUIZ' to test recall.</p>
+                <p><b class="text-orange-600">3. FILLERS:</b> Practice phrases on the left.</p>
+                <p><b class="text-orange-600">4. SPEAK:</b> Use model answers for structure.</p>
+            </div>
+        </details>
+
+        <div class="main-grid">
+            <aside class="space-y-4">
+                <div class="bg-white border border-slate-300 rounded-xl p-3 shadow-sm panel-accent">
+                    <h3 class="orange-title mb-3">Topic Units</h3>
+                    <div id="topic-list" class="space-y-1"></div>
+                </div>
+                <div class="bg-white border border-slate-300 rounded-xl p-3 shadow-sm panel-accent-orange">
+                    <h3 class="orange-title mb-3">Hesitation Devices</h3>
+                    <div class="space-y-2">
+                        <button class="filler-btn" onclick="this.classList.toggle('used')">Let me think...</button>
+                        <button class="filler-btn" onclick="this.classList.toggle('used')">Interesting point...</button>
+                        <button class="filler-btn" onclick="this.classList.toggle('used')">How can I put this...</button>
+                        <button class="filler-btn" onclick="this.classList.toggle('used')">Well, basically...</button>
+                        <button class="filler-btn" onclick="this.classList.toggle('used')">Actually, I mean...</button>
+                        <button class="filler-btn" onclick="this.classList.toggle('used')">You know, it's like...</button>
+                    </div>
+                </div>
+            </aside>
+
+            <main id="workspace">
+                <img id="topic-img" src="" alt="Header Photo" onerror="this.src='https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1200&q=80'">
+                <div class="bg-white border border-slate-300 rounded-2xl overflow-hidden shadow-sm mb-4 panel-accent">
+                    <div class="px-5 py-3 bg-slate-100 border-b flex justify-between items-center">
+                        <h3 class="orange-title">Vocabulary Immersion</h3>
+                        <div class="flex gap-3">
+                            <div id="quiz-controls" class="hidden flex gap-2">
+                                <button onclick="checkQuiz()" class="btn-check text-[11px] uppercase">Check</button>
+                                <button onclick="revealQuiz()" class="btn-reveal text-[11px] uppercase">Reveal</button>
+                                <button onclick="resetQuiz()" class="btn-reset text-[11px] uppercase">Reset</button>
+                            </div>
+                            <button onclick="toggleQuiz()" id="quiz-btn" class="text-[11px] font-black px-4 py-1.5 rounded border-2 border-orange-600 text-orange-600 hover:bg-orange-50 transition-colors uppercase">Set Quiz</button>
+                        </div>
+                    </div>
+                    <div id="reading-text" class="reading-area"></div>
+                </div>
+                <div id="question-list" class="space-y-4"></div>
+            </main>
+
+            <aside class="space-y-4">
+                <div class="bg-white border border-slate-300 rounded-2xl p-5 sticky top-4 shadow-lg panel-accent-orange">
+                    <h3 class="orange-title mb-3">Vocabulary Focus</h3>
+                    
+                    <div class="flip-card mb-4" id="flashcard" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                <h4 id="word" class="font-black text-slate-950"></h4>
+                                <p class="click-hint">CLICK TO FLIP</p>
+                            </div>
+                            <div class="flip-card-back">
+                                <p id="definition" class="uppercase mb-3"></p>
+                                <p id="example" class="italic"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between items-center mb-6 px-4">
+                        <button onclick="prevWord()"><i data-lucide="chevron-left" class="w-8 h-8 text-slate-400 hover:text-orange-600"></i></button>
+                        <span id="count" class="text-xs font-black text-slate-950">01 / 15</span>
+                        <button onclick="nextWord()"><i data-lucide="chevron-right" class="w-8 h-8 text-slate-400 hover:text-orange-600"></i></button>
+                    </div>
+                    <div id="scaffold-area" class="space-y-5"></div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        const TOPICS = ["Family & Roots", "Modern Career", "Environment", "Digital Culture", "Healthy Living", "Travel", "Education", "Food Culture", "Shopping", "Urban Life"];
+        const IMAGES = { 
+            "Family & Roots": "https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1200&q=80", 
+            "Modern Career": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80", 
+            "Environment": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80", 
+            "Digital Culture": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80", 
+            "Healthy Living": "https://images.unsplash.com/photo-1490818387583-1baba5e638af?auto=format&fit=crop&w=1200&q=80", 
+            "Travel": "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80", 
+            "Education": "https://images.unsplash.com/photo-1523050853061-8501b2743bde?auto=format&fit=crop&w=1200&q=80", 
+            "Food Culture": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80", 
+            "Shopping": "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80", 
+            "Urban Life": "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1200&q=80" 
+        };
+
+        const DATA = { 
+            "Family & Roots": { keywords: [{w: "siblings", d: "Brothers and sisters", e: "I have two siblings who live abroad."}, {w: "support", d: "Help and encouragement", e: "Family provides emotional support."}, {w: "together", d: "With each other", e: "We spend holidays together."}, {w: "grow up", d: "Become an adult", e: "I want to grow up to be a mentor."}, {w: "tradition", d: "A custom passed down", e: "Sunday dinner is a tradition."}, {w: "relative", d: "A family member", e: "A distant relative visited us."}, {w: "close", d: "Strong bond", e: "I am very close to my sister."}, {w: "parent", d: "Father or mother", e: "Every parent wants the best for kids."}, {w: "dinner", d: "Evening meal", e: "We talk during dinner."}, {w: "kind", d: "Friendly/nice", e: "She is a very kind person."}, {w: "background", d: "History/origin", e: "He has an interesting background."}, {w: "advice", d: "Suggestions", e: "My father gives good advice."}, {w: "argue", d: "Fight with words", e: "Siblings rarely argue now."}, {w: "memories", d: "Past thoughts", e: "I have fond childhood memories."}, {w: "visit", d: "Go to see", e: "We plan to visit cousins soon."}], text: "[[To be honest...]], family remains the most significant pillar of my personal history. I grew up with three [[siblings]] and we have always found ways to [[support]] each other. [[In my view...]], it is essential for families to be [[together]]. [[For example...]], we maintain a unique family [[tradition]] where every [[relative]] travels to [[visit]] for a massive Sunday [[dinner]]. I was lucky to [[grow up]] in an environment where my [[parent]]s were consistently [[kind]]. [[Actually...]], even if we occasionally [[argue]], we share a foundation of [[memories]] that links us. Looking back at my [[background]], I realize the most valuable [[advice]] I received came from those who know me best.", qs: [{q: "How important is family background?", a: "[[Actually...]], my family [[background]] shaped my values. [[For example...]], my [[parent]]s taught me to be [[kind]]. [[To sum up...]], their [[support]] is my most valuable asset."}, {q: "Do you get along with siblings?", a: "[[To be honest...]], I am [[close]] to my [[siblings]]. [[Plus...]], we share great [[memories]]. [[Overall...]], we rarely [[argue]] due to mutual respect."}, {q: "How often do you visit relatives?", a: "[[Basically...]], I [[visit]] family monthly. [[Like...]] gathering for [[dinner]] together. [[Because of...]] this, we stay [[together]] as a unit."}] },
+            "Modern Career": { keywords: [{w: "flexible", d: "Able to change easily", e: "I have flexible working hours."}, {w: "deadline", d: "Time limit", e: "I finished the report before the deadline."}, {w: "remote", d: "Working from home", e: "Remote work is becoming very popular."}, {w: "salary", d: "Monthly pay", e: "The salary is quite competitive."}, {w: "colleague", d: "Workmate", e: "My colleagues are very helpful."}, {w: "promotion", d: "Better job position", e: "She got a promotion after one year."}, {w: "skills", d: "Abilities", e: "I need to improve my digital skills."}, {w: "balance", d: "Equality", e: "Work-life balance is essential."}, {w: "career", d: "Professional life", e: "He is starting a career in law."}, {w: "meeting", d: "Formal talk", e: "The meeting starts at 10 AM."}, {w: "stressful", d: "Causing worry", e: "The job can be stressful sometimes."}, {w: "company", d: "Business", e: "The company is growing fast."}, {w: "interview", d: "Job talk", e: "The interview went really well."}, {w: "office", d: "Work building", e: "Our office is in the city center."}, {w: "goal", d: "Target", e: "My main goal is to be a manager."}], text: "[[Actually...]], the way we work has changed. Many people now prefer [[remote]] work because it offers a better [[balance]]. [[To be honest...]], a high [[salary]] is important, but having a [[flexible]] schedule is better. Working for a large [[company]] can be [[stressful]], especially when you have a tight [[deadline]]. [[In my view...]], developing new [[skills]] is the only way to get a [[promotion]]. Your [[colleague]]s can help you reach every [[goal]] you set. [[For example...]], in my current [[career]], I attend a weekly [[meeting]] to discuss progress. If you pass the [[interview]], you'll see our modern [[office]].", qs: [{q: "What is more important, salary or balance?", a: "[[In my view...]], while a good [[salary]] is nice, a healthy [[balance]] is vital. [[Actually...]], if the job is too [[stressful]], money doesn't matter much."}, {q: "Do you prefer remote work?", a: "[[Basically...]], I love [[remote]] work. [[For example...]], it saves time on travel. [[Plus...]], it makes my hours more [[flexible]]."}, {q: "How do you get a promotion?", a: "[[To be honest...]], you need to learn new [[skills]]. [[Moreover...]], you must meet every [[deadline]] and support your [[colleague]]s."}] },
+            "Environment": { keywords: [{w: "recycle", d: "Reuse materials", e: "We should recycle paper and plastic."}, {w: "pollution", d: "Dirty air/water", e: "Air pollution is high in big cities."}, {w: "nature", d: "The natural world", e: "I love spending time in nature."}, {w: "planet", d: "Earth", e: "We must protect our planet."}, {w: "energy", d: "Power", e: "Solar energy is clean and cheap."}, {w: "climate", d: "Weather patterns", e: "Climate change is a global issue."}, {w: "plastic", d: "Synthetic material", e: "We should use less plastic."}, {w: "wildlife", d: "Wild animals", e: "Wildlife is losing its habitat."}, {w: "forest", d: "Group of trees", e: "The forest is full of diverse plants."}, {w: "ocean", d: "Big sea", e: "There is too much trash in the ocean."}, {w: "global", d: "Whole world", e: "This is a global crisis."}, {w: "protect", d: "Keep safe", e: "We need to protect the bees."}, {w: "waste", d: "Trash/rubbish", e: "Don't waste water when showering."}, {w: "carbon", d: "Gas (CO2)", e: "We need to reduce our carbon footprint."}, {w: "eco-friendly", d: "Safe for environment", e: "I buy eco-friendly products."}], text: "[[Basically...]], we are facing a [[global]] crisis. [[Climate]] change is affecting every part of the [[planet]]. [[To be honest...]], [[pollution]] in the [[ocean]] is getting worse because of [[plastic]] [[waste]]. [[In my view...]], we must [[protect]] [[nature]] and the [[wildlife]] that lives there. [[For example...]], it is easy to [[recycle]] at home and use clean [[energy]]. [[Actually...]], even small actions like reducing your [[carbon]] footprint can save a [[forest]]. Many people now choose [[eco-friendly]] options. [[All in all...]], we cannot afford to [[waste]] any more time.", qs: [{q: "What can we do to help the planet?", a: "[[First off...]], we should [[recycle]] more. [[For example...]], reducing [[plastic]] use helps the [[ocean]]. [[Basically...]], we need to be more [[eco-friendly]]."}, {q: "Is pollution a big problem?", a: "[[Actually...]], [[pollution]] is a major [[global]] issue. [[To be honest...]], it destroys [[nature]] and harms [[wildlife]]."}, {q: "Do you use green energy?", a: "[[In my view...]], renewable [[energy]] is the future. [[Like...]] solar power. It helps reduce [[carbon]] emissions."}] },
+            "Digital Culture": { keywords: [{w: "online", d: "On the internet", e: "I shop online every week."}, {w: "social media", d: "Apps for talking", e: "Instagram is my favorite social media."}, {w: "device", d: "Electronic tool", e: "A phone is a mobile device."}, {w: "app", d: "Software", e: "This app helps me learn English."}, {w: "privacy", d: "Keeping things secret", e: "Online privacy is very important."}, {w: "trending", d: "Popular now", e: "This video is trending on TikTok."}, {w: "follow", d: "Subscribe to someone", e: "I follow many tech bloggers."}, {w: "update", d: "New version", e: "I need to update my software."}, {w: "screen", d: "Display", e: "Don't look at the screen too long."}, {w: "network", d: "Connection", e: "The Wi-Fi network is slow today."}, {w: "password", d: "Secret code", e: "Change your password regularly."}, {w: "content", d: "Media/info", e: "I create digital content for YouTube."}, {w: "viral", d: "Spreading fast", e: "The cat video went viral."}, {w: "addicted", d: "Can't stop", e: "Many kids are addicted to games."}, {w: "download", d: "Get from net", e: "Download the file here."}], text: "[[To be honest...]], we live our lives [[online]] now. Every [[device]] we own is connected to a [[network]]. [[In my view...]], [[social media]] has changed how we communicate. [[Actually...]], some people become [[addicted]] to their [[screen]]. [[For example...]], a video can go [[viral]] in minutes if it is [[trending]]. You have to be careful about your [[privacy]] and your [[password]]. I [[download]] a new [[app]] almost every day to see new [[content]]. I [[follow]] several influencers who [[update]] their stories constantly. [[Basically...]], the digital world is everywhere.", qs: [{q: "Is social media good or bad?", a: "[[In my view...]], [[social media]] is good for staying connected. [[But...]] people get [[addicted]] to the [[screen]]. [[Overall...]], we need a balance."}, {q: "How do you stay safe online?", a: "[[Actually...]], I use a strong [[password]]. [[Moreover...]], I care about my [[privacy]] and don't share too much [[online]]."}, {q: "What content do you like?", a: "[[Basically...]], I like watching what is [[trending]]. [[For example...]], videos that go [[viral]] are often funny."}] },
+            "Healthy Living": { keywords: [{w: "diet", d: "Eating habits", e: "A balanced diet is important."}, {w: "exercise", d: "Physical activity", e: "I exercise three times a week."}, {w: "vitamin", d: "Nutrient", e: "Fruits are full of vitamins."}, {w: "sleep", d: "Rest", e: "You need eight hours of sleep."}, {w: "stress", d: "Worry/tension", e: "Yoga helps me reduce stress."}, {w: "healthy", d: "In good health", e: "Eating vegetables is healthy."}, {w: "active", d: "Moving a lot", e: "She leads a very active life."}, {w: "habit", d: "Regular action", e: "Smoking is a bad habit."}, {w: "energy", d: "Strength", e: "I have more energy after a run."}, {w: "weight", d: "How heavy you are", e: "I want to maintain a stable weight."}, {w: "mental", d: "About the mind", e: "Mental health is as vital as physical."}, {w: "fruit", d: "Natural sweet food", e: "Apples are my favorite fruit."}, {w: "water", d: "Clear liquid", e: "Drink plenty of water every day."}, {w: "relax", d: "Rest/calm down", e: "Music helps me relax."}, {w: "strong", d: "Powerful", e: "Lifting weights makes me strong."}], text: "[[Actually...]], being [[healthy]] is a lifestyle choice. [[In my view...]], a balanced [[diet]] is more important than a hard [[exercise]] routine. [[To be honest...]], most of us have at least one bad [[habit]]. [[For example...]], not getting enough [[sleep]] can cause a lot of [[stress]]. If you eat [[fruit]] and take your [[vitamin]]s, you will have more [[energy]]. You need to stay [[active]] to keep your [[weight]] down and stay [[strong]]. [[Basically...]], [[mental]] health is just as important, so remember to [[relax]] and drink plenty of [[water]].", qs: [{q: "How can someone stay healthy?", a: "[[First off...]], they should eat a balanced [[diet]]. [[Plus...]], they need to [[exercise]] regularly to feel [[strong]]."}, {q: "Is stress a big problem?", a: "[[Actually...]], [[stress]] is very common. [[Like...]] when we don't [[sleep]] enough. [[To sum up...]], we must learn to [[relax]]."}, {q: "What is a good habit?", a: "[[Basically...]], drinking [[water]] is a great [[habit]]. [[Moreover...]], eating [[fruit]] gives you natural [[energy]]."}] },
+            "Travel": { keywords: [{w: "destination", d: "Place to go", e: "Japan is a popular destination."}, {w: "journey", d: "A long trip", e: "The journey took ten hours."}, {w: "luggage", d: "Suitcases", e: "I only carry light luggage."}, {w: "explore", d: "Look around", e: "I love to explore new cities."}, {w: "tourist", d: "Visitor", e: "The city is full of tourists."}, {w: "culture", d: "Way of life", e: "I enjoy learning about local culture."}, {w: "flight", d: "Plane trip", e: "Our flight leaves at midnight."}, {w: "passport", d: "Travel document", e: "Don't forget your passport!"}, {w: "adventure", d: "Exciting trip", e: "Hiking in the Andes was an adventure."}, {w: "hotel", d: "Place to stay", e: "We booked a hotel near the beach."}, {w: "souvenir", d: "Gift from a trip", e: "I bought a souvenir from Paris."}, {w: "local", d: "From the area", e: "We ate at a great local restaurant."}, {w: "map", d: "Direction guide", e: "I use a digital map to find my way."}, {w: "scenery", d: "Natural view", e: "The mountain scenery was beautiful."}, {w: "ticket", d: "Paper for entry", e: "I bought the train ticket online."}], text: "[[To be honest...]], I love to [[explore]] new places. Choosing a [[destination]] is the best part of the year. [[Actually...]], the [[journey]] can be long, but it's worth it for the [[adventure]]. [[In my view...]], learning about the [[local]] [[culture]] is vital. [[For example...]], I always visit museums and eat at small restaurants. I try not to bring too much [[luggage]]. Before I leave, I check my [[passport]] and my [[flight]] [[ticket]]. I usually stay in a nice [[hotel]] and look at the beautiful [[scenery]]. I always buy a [[souvenir]] for my mom. [[Basically...]], every [[tourist]] should have a [[map]].", qs: [{q: "What do you like about traveling?", a: "[[Actually...]], I love to [[explore]] and see the [[scenery]]. [[For example...]], seeing the mountains. [[In addition...]], I enjoy [[local]] food."}, {q: "Do you pack a lot of luggage?", a: "[[To be honest...]], I hate heavy [[luggage]]. [[Basically...]], I only take what I need for the [[journey]]."}, {q: "Is it important to learn the culture?", a: "[[In my view...]], understanding the [[culture]] is the best part. [[Like...]] visiting a new [[destination]] and meeting locals."}] },
+            "Education": { keywords: [{w: "subject", d: "School topic", e: "Math is my favorite subject."}, {w: "degree", d: "University qualification", e: "I am studying for a law degree."}, {w: "student", d: "Learner", e: "The student is reading a book."}, {w: "teacher", d: "Educator", e: "Our teacher is very patient."}, {w: "lesson", d: "Class time", e: "The history lesson was long."}, {w: "homework", d: "School work at home", e: "I have too much math homework."}, {w: "exam", d: "Formal test", e: "I have a big exam on Monday."}, {w: "university", d: "Higher education", e: "She wants to go to university."}, {w: "skills", d: "Abilities", e: "Communication skills are useful."}, {w: "knowledge", d: "Information learned", e: "Reading gives you knowledge."}, {w: "learn", d: "Get information", e: "I want to learn French."}, {w: "graduate", d: "Finish school", e: "I will graduate next year."}, {w: "campus", d: "School grounds", e: "The university campus is huge."}, {w: "grade", d: "Score/mark", e: "I got a high grade in English."}, {w: "library", d: "Book room", e: "I study in the library."}], text: "[[Actually...]], [[education]] is the key to the future. Every [[student]] has a favorite [[subject]]. [[To be honest...]], I used to hate doing [[homework]]. [[In my view...]], a [[university]] [[degree]] helps you find a better job. You gain a lot of [[knowledge]] during every [[lesson]]. [[For example...]], I spent hours in the [[library]] to prepare for my [[exam]]. My [[teacher]] helped me improve my writing [[skills]]. I hope to [[graduate]] with a good [[grade]]. On the [[campus]], you can [[learn]] many new things. [[Basically...]], it is a great experience.", qs: [{q: "Is university necessary?", a: "[[In my view...]], a [[degree]] is very helpful. [[Actually...]], you gain [[knowledge]] you can't get elsewhere. [[To sum up...]], it's worth it."}, {q: "Did you like school?", a: "[[To be honest...]], I liked some [[subject]]s like English. [[But...]] I hated [[homework]] and taking an [[exam]]."}, {q: "What makes a good teacher?", a: "[[Basically...]], a good [[teacher]] makes the [[lesson]] interesting. [[Moreover...]], they help the [[student]] feel confident."}] },
+            "Food Culture": { keywords: [{w: "recipe", d: "Cooking instructions", e: "This is my grandmother's recipe."}, {w: "ingredient", d: "Food item for cooking", e: "Fresh ingredients are better."}, {w: "delicious", d: "Very tasty", e: "The pasta was delicious."}, {w: "flavor", d: "Taste", e: "I love the flavor of garlic."}, {w: "spicy", d: "Hot taste", e: "This curry is very spicy."}, {w: "cuisine", d: "Style of cooking", e: "Italian cuisine is popular."}, {w: "healthy", d: "Good for you", e: "Salad is a healthy choice."}, {w: "restaurant", d: "Place to eat", e: "Let's go to a French restaurant."}, {w: "cook", d: "Make food", e: "I like to cook for my friends."}, {w: "fresh", d: "New/not old", e: "The bread is fresh from the oven."}, {w: "dessert", d: "Sweet end meal", e: "We had chocolate cake for dessert."}, {w: "traditional", d: "Old style", e: "We ate a traditional meal."}, {w: "taste", d: "To flavor/eat", e: "Would you like to taste this?"}, {w: "dinner", d: "Main meal", e: "What's for dinner tonight?"}, {w: "bitter", d: "Sharp/not sweet", e: "Dark chocolate can be bitter."}], text: "[[To be honest...]], I am obsessed with food. [[In my view...]], the [[flavor]] of a dish depends on the [[fresh]] [[ingredient]]s. [[Actually...]], I love to [[cook]] and try a new [[recipe]] every week. [[For example...]], I recently made a [[spicy]] Mexican [[cuisine]]. The [[dinner]] was [[delicious]]. [[Basically...]], every [[traditional]] meal tells a story. We went to a nice [[restaurant]] and had a very [[healthy]] starter. For [[dessert]], we had something sweet because the coffee was a bit [[bitter]]. I always like to [[taste]] new things.", qs: [{q: "Do you like cooking?", a: "[[Actually...]], I love to [[cook]]! [[For example...]], following a complex [[recipe]] is fun. [[In the end...]], the food is [[delicious]]."}, {q: "What is your favorite cuisine?", a: "[[To be honest...]], I love Italian [[cuisine]]. [[Basically...]], the [[flavor]] of the [[fresh]] pasta is amazing."}, {q: "Do you prefer spicy food?", a: "[[In my view...]], [[spicy]] food is great. [[But...]] it shouldn't be too hot. [[Overall...]], I like a balanced [[taste]]."}] },
+            "Shopping": { keywords: [{w: "customer", d: "Buyer", e: "The store was full of customers."}, {w: "discount", d: "Lower price", e: "I got a 20% discount on these."}, {w: "brand", d: "Company name", e: "Nike is a famous brand."}, {w: "receipt", d: "Paper proof", e: "Keep the receipt to return it."}, {w: "expensive", d: "Costs a lot", e: "This watch is too expensive."}, {w: "cheap", d: "Costs little", e: "These socks are very cheap."}, {w: "market", d: "Place to shop", e: "I buy fruit at the local market."}, {w: "online", d: "On the web", e: "Shopping online is convenient."}, {w: "quality", d: "How good it is", e: "This leather has high quality."}, {w: "sale", d: "Price drop time", e: "I bought this during the winter sale."}, {w: "fashion", d: "Style", e: "She follows the latest fashion."}, {w: "item", d: "A thing", e: "How many items are in the bag?"}, {w: "wallet", d: "Money holder", e: "I forgot my wallet at home."}, {w: "store", d: "A shop", e: "The grocery store is closed."}, {w: "price", d: "Costs money", e: "The price of gas is going up."}], text: "[[Basically...]], I prefer shopping [[online]]. [[To be honest...]], it is much easier than going to a [[store]]. [[Actually...]], I always look for a [[discount]] or a [[sale]]. [[In my view...]], the [[quality]] of the [[item]] is more important than the [[brand]]. If something is too [[expensive]], I don't buy it. I like to go to the local [[market]] for [[fresh]] food. I always check the [[price]] and keep the [[receipt]] in my [[wallet]]. [[For example...]], I am interested in [[fashion]], but I only buy [[cheap]] clothes. Every [[customer]] wants a good deal.", qs: [{q: "Do you prefer online shopping?", a: "[[Actually...]], I shop [[online]] a lot. [[For example...]], it's easy to compare the [[price]]. [[Basically...]], it's more convenient."}, {q: "Is the brand important to you?", a: "[[To be honest...]], not really. [[In my view...]], the [[quality]] of the [[item]] matters more than the [[brand]]."}, {q: "Do you like going to markets?", a: "[[Basically...]], I love the local [[market]]. [[Like...]] buying fresh food. [[Actually...]], you can find things there you can't find in a [[store]]."}] },
+            "Urban Life": { keywords: [{w: "city", d: "Large town", e: "New York is a huge city."}, {w: "crowded", d: "Full of people", e: "The subway is very crowded."}, {w: "transport", d: "Buses/trains", e: "Public transport is efficient."}, {w: "traffic", d: "Cars on road", e: "Traffic is heavy during x hour."}, {w: "modern", d: "New/current", e: "The building has a modern design."}, {w: "lifestyle", d: "Way of living", e: "Urban lifestyle is very fast."}, {w: "park", d: "Green space", e: "I walk my dog in the park."}, {w: "building", d: "Structure", e: "That building is very tall."}, {w: "noisy", d: "Loud", e: "Living near the road is noisy."}, {w: "convenient", d: "Easy/useful", e: "Having a shop nearby is convenient."}, {w: "apartment", d: "Flat/home", e: "My apartment is on the 5th floor."}, {w: "neighborhood", d: "Local area", e: "It's a very safe neighborhood."}, {w: "commute", d: "Travel to work", e: "My commute takes 40 minutes."}, {w: "entertainment", d: "Fun activities", e: "The city offers great entertainment."}, {w: "polluted", d: "Dirty", e: "The air in the center is polluted."}], text: "[[Actually...]], I love living in the [[city]]. [[To be honest...]], it can be very [[noisy]] and [[crowded]], but it's never boring. [[In my view...]], the urban [[lifestyle]] is very [[convenient]]. [[For example...]], public [[transport]] is excellent, so I don't need a car. My [[apartment]] is in a [[modern]] [[building]] in a quiet [[neighborhood]]. However, the [[traffic]] can be bad, and the air is a bit [[polluted]]. I often go to the [[park]] to escape the tall [[building]]s. My daily [[commute]] is short. There is always great [[entertainment]] nearby. [[Basically...]], it's a fast-paced world.", qs: [{q: "Do you like living in the city?", a: "[[Actually...]], I love it because it's [[convenient]]. [[For example...]], everything is close. [[But...]] sometimes it is too [[crowded]]."}, {q: "Is traffic a problem?", a: "[[To be honest...]], [[traffic]] is the worst part. [[Basically...]], it makes the air [[polluted]] and the city [[noisy]]."}, {q: "What do you do for fun in the city?", a: "[[In my view...]], the [[entertainment]] is great. [[Like...]] going to the [[park]] or the cinema. [[All in all...]], there is always something to do."}] }
+        };
+
+        const STRATEGIES = [
+            {label: "1. Opening", phrases: ["Actually...", "To be honest...", "In my view...", "Basically...", "As far as I know...", "First off..."]},
+            {label: "2. Examples", phrases: ["For example...", "Such as...", "Like...", "Take...", "To illustrate...", "A case is..."]},
+            {label: "3. Connecting", phrases: ["Also...", "Plus...", "In addition...", "Furthermore...", "Moreover...", "Because of..."]},
+            {label: "4. Closing", phrases: ["Anyway...", "In the end...", "To sum up...", "Overall...", "All in all...", "Essentially..."]}
+        ];
+
+        let activeTopic = null, cardIdx = 0, isQuizMode = false;
+
+        function toggleQuiz() { 
+            isQuizMode = !isQuizMode; 
+            const btn = document.getElementById('quiz-btn');
+            btn.textContent = isQuizMode ? "QUIZ: ON" : "SET QUIZ";
+            btn.style.background = isQuizMode ? "#ea580c" : "transparent";
+            btn.style.color = isQuizMode ? "white" : "#ea580c";
+            document.getElementById('quiz-controls').classList.toggle('hidden', !isQuizMode); 
+            if(activeTopic) selectTopic(activeTopic); 
+        }
+
+        function checkQuiz() { document.querySelectorAll('.quiz-input').forEach(i => { const user = i.value.toLowerCase().trim(); i.className = `quiz-input ${user === i.dataset.answer.toLowerCase() ? 'correct' : 'wrong'}`; }); }
+        function revealQuiz() { document.querySelectorAll('.quiz-input').forEach(i => { i.value = i.dataset.answer; i.className = 'quiz-input correct'; }); }
+        function resetQuiz() { document.querySelectorAll('.quiz-input').forEach(i => { i.value = ''; i.className = 'quiz-input'; }); }
+
+        function selectTopic(name) {
+            activeTopic = name; 
+            const img = document.getElementById('topic-img');
+            img.src = IMAGES[name];
+            img.style.objectPosition = (name === "Shopping") ? "center 20%" : "center center";
+
+            renderSidebar();
+            const keywordsOnly = DATA[name].keywords.map(k => k.w);
+            document.getElementById('reading-text').innerHTML = DATA[name].text.replace(/\[\[(.*?)\]\]/g, (m, p1) => {
+                const low = p1.toLowerCase();
+                const isKw = keywordsOnly.includes(low);
+                if (isKw && isQuizMode) return `<input type="text" class="quiz-input" data-answer="${low}" placeholder="...">`;
+                if (isKw) return `<span class="kw-mark">${p1}</span>`;
+                return `<span class="phrase-mark" onclick="this.style.background='var(--teal)'; this.style.color='white'">${p1}</span>`;
+            });
+            document.getElementById('question-list').innerHTML = DATA[name].qs.map(q => `
+                <div class="q-panel">
+                    <p class="question-text mb-4">${q.q}</p>
+                    <details class="group">
+                        <summary class="model-answer-label text-teal-800 cursor-pointer uppercase">Model Answer</summary>
+                        <div class="mt-4 p-5 bg-slate-50 rounded-lg italic text-slate-900 border-l-4 border-slate-200 model-answer-content">
+                            ${q.a.replace(/\[\[(.*?)\]\]/g, (m, p1) => {
+                                const low = p1.toLowerCase();
+                                return keywordsOnly.includes(low) ? `<span class="kw-mark">${p1}</span>` : `<span class="phrase-mark" onclick="this.style.background='var(--teal)'; this.style.color='white'">${p1}</span>`;
+                            })}
+                        </div>
+                    </details>
+                </div>`).join('');
+            cardIdx = 0; updateWord();
+        }
+
+        function updateWord() {
+            const d = DATA[activeTopic].keywords[cardIdx];
+            document.getElementById('flashcard').classList.remove('flipped');
+            document.getElementById('word').textContent = d.w;
+            document.getElementById('definition').textContent = d.d;
+            document.getElementById('example').textContent = `"${d.e}"`;
+            document.getElementById('count').textContent = `${String(cardIdx+1).padStart(2, '0')} / 15`;
+        }
+        function nextWord() { cardIdx = (cardIdx + 1) % 15; updateWord(); }
+        function prevWord() { cardIdx = (cardIdx - 1 + 15) % 15; updateWord(); }
+        function renderSidebar() { document.getElementById('topic-list').innerHTML = TOPICS.map((t, i) => `<button onclick="selectTopic('${t}')" class="topic-btn w-full text-left flex items-center gap-3 ${activeTopic === t ? 'active' : 'hover:bg-slate-100'}"><span class="w-6 h-6 flex items-center justify-center bg-slate-200 text-[10px] font-black rounded text-slate-900">${i+1}</span> ${t}</button>`).join(''); }
+
+        document.getElementById('scaffold-area').innerHTML = STRATEGIES.map(s => `<div><h3 class="orange-title mb-2">${s.label}</h3><div class="flex flex-wrap gap-1.5">${s.phrases.map(p => `<button class="scaffold-btn" onclick="this.classList.toggle('used')">${p}</button>`).join('')}</div></div>`).join('');
+        
+        selectTopic("Family & Roots");
+        lucide.createIcons();
+    </script>
+</body>
+</html>
